@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amuse AI - Web Interface</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 { font-size: 2em; margin-bottom: 10px; }
+        
+        .controls { display: flex; gap: 15px; }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        
+        .btn-primary { background: white; color: #667eea; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        
+        .btn-secondary { background: rgba(255,255,255,0.2); color: white; }
+        .btn-secondary:hover { background: rgba(255,255,255,0.3); }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            min-height: 600px;
+        }
+        
+        .sidebar {
+            background: #f8f9fa;
+            border-right: 2px solid #e9ecef;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .file-list { list-style: none; }
+        
+        .file-item {
+            padding: 12px 15px;
+            margin: 5px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .file-item:hover { background: #e9ecef; transform: translateX(5px); }
+        
+        .file-item.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .file-icon { font-size: 1.2em; }
+        
+        .content-area {
+            padding: 30px;
+            overflow-y: auto;
+            background: #ffffff;
+        }
+        
+        .markdown-content {
+            line-height: 1.8;
+            color: #333;
+            font-size: 1.05em;
+        }
+        
+        .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+            margin-top: 30px;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+        
+        .markdown-content h1 { font-size: 2em; border-bottom: 2px solid #e9ecef; padding-bottom: 10px; }
+        .markdown-content h2 { font-size: 1.6em; }
+        .markdown-content h3 { font-size: 1.3em; }
+        
+        .markdown-content p { margin-bottom: 15px; text-align: justify; }
+        
+        .markdown-content code {
+            background: #f4f4f4;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.9em;
+        }
+        
+        .markdown-content pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 10px;
+            overflow-x: auto;
+            margin-bottom: 15px;
+        }
+        
+        .markdown-content pre code {
+            background: transparent;
+            padding: 0;
+            color: inherit;
+        }
+        
+        .markdown-content blockquote {
+            border-left: 4px solid #667eea;
+            margin: 15px 0;
+            padding-left: 20px;
+            color: #666;
+            font-style: italic;
+        }
+        
+        .markdown-content ul, .markdown-content ol {
+            margin-left: 30px;
+            margin-bottom: 15px;
+        }
+        
+        .markdown-content a { color: #667eea; text-decoration: none; }
+        .markdown-content a:hover { text-decoration: underline; }
+        
+        .status-bar {
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #28a745;
+        }
+        
+        .status-dot.speaking { background: #ffc107; animation: pulse 1s infinite; }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .welcome-screen {
+            text-align: center;
+            padding: 80px 20px;
+            color: #666;
+        }
+        
+        .welcome-screen h2 { color: #667eea; margin-bottom: 20px; }
+        
+        .keyboard-shortcuts {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+        
+        .shortcut-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 10px 0;
+            font-size: 0.95em;
+        }
+        
+        .key {
+            background: #e9ecef;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-weight: bold;
+            box-shadow: 0 2px 0 #ced4da;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content { grid-template-columns: 1fr; }
+            .sidebar { border-right: none; border-bottom: 2px solid #e9ecef; max-height: 200px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>🤖 Amuse AI Web Interface</h1>
+                <p style="opacity: 0.9;">Your personal AI assistant - Easy to use, beautiful to read</p>
+            </div>
+            <div class="controls">
+                <button class="btn-secondary" onclick="toggleSidebar()">📁 Toggle Files</button>
+                <button class="btn-primary" onclick="speakCurrentText()">🔊 Speak (Ctrl+K)</button>
+                <button class="btn-secondary" onclick="clearHistory()">🗑️ Clear History</button>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="sidebar" id="sidebar">
+                <h3 style="margin-bottom: 15px; color: #667eea;">📂 Available Files</h3>
+                <ul class="file-list" id="fileList"></ul>
+            </div>
+            
+            <div class="content-area">
+                <div id="welcomeScreen" class="welcome-screen">
+                    <h2>Welcome to Amuse AI!</h2>
+                    <p>Select a file from the left sidebar to view its content.</p>
+                    
+                    <div class="keyboard-shortcuts">
+                        <h3 style="color: #667eea; margin-bottom: 15px;">⌨️ Keyboard Shortcuts</h3>
+                        
+                        <div class="shortcut-item">
+                            <span class="key">Ctrl + K</span>
+                            <span>Speak current text aloud</span>
+                        </div>
+                        
+                        <div class="shortcut-item">
+                            <span class="key">↑ / ↓</span>
+                            <span>Navigate between files</span>
+                        </div>
+                        
+                        <div class="shortcut-item">
+                            <span class="key">Tab</span>
+                            <span>Toggle sidebar</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="contentArea" style="display: none;">
+                    <div id="markdownContent" class="markdown-content"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-indicator" id="statusIndicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Ready</span>
+            </div>
+            <div style="color: #666; font-size: 0.9em;">
+                <span id="fileInfo">No file selected</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // File storage (in production, this would come from a backend)
+        let files = [];
+        let currentFileIndex = -1;
+        let isSpeaking = false;
+        
+        // Sample markdown content for demonstration
+        const sampleFiles = [
+            {
+                name: "README.md",
+                content: `# Amuse AI - Your Personal Assistant
+
+## 🌟 Overview
+
+Amuse AI is a powerful artificial intelligence assistant designed to help you with various tasks, from answering questions to generating creative content.
+
+## ✨ Features
+
+- **Intelligent Responses**: Get accurate and helpful answers to your questions
+- **Creative Writing**: Generate stories, poems, and other creative content
+- **Code Assistance**: Help with programming tasks and debugging
+- **File Management**: Read and process markdown files easily
+- **Speech Synthesis**: Speak text aloud for accessibility
+
+## 🚀 Getting Started
+
+1. Click on a file from the sidebar
+2. The content will be displayed in beautiful markdown format
+3. Press \`Ctrl + K\` to speak the current text
+4. Use arrow keys to navigate between files
+
+## 💡 Tips
+
+- Files are loaded automatically when you select them
+- The interface is fully responsive and works on all devices
+- You can customize the appearance using the CSS styles
+- All features work offline after the initial load
+
+## 📝 Example Usage
+
+\`\`\`python
+# Amuse AI can help with Python code
+def hello_world():
+    print("Hello, World!")
+
+hello_world()
+\`\`\`
+
+## 🔧 Configuration
+
+You can configure Amuse AI by editing the settings file:
+
+\`\`\`json
+{
+  "name": "Amuse AI",
+  "version": "1.0.0",
+  "features": {
+    "speech": true,
+    "markdown": true,
+    "code_assistance": true
+  }
+}
+\`\`\`
+
+## 📚 Resources
+
+- [Documentation](https://example.com/docs)
+- [GitHub Repository](https://github.com/example/amuse-ai)
+- [API Reference](https://example.com/api)
+
+## 🤝 Contributing
+
+We welcome contributions! Please see our contributing guidelines for more information.
+
+## 📄 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+---
+
+Made with ❤️ by the Amuse AI Team
+`
+            },
+            {
+                name: "GETTING_STARTED.md",
+                content: `# Getting Started with Amuse AI
+
+## 🎯 Quick Start
+
+### Step 1: Installation
+
+\`\`\`bash
+# Clone the repository
+git clone https://github.com/example/amuse-ai.git
+cd amuse-ai
+
+# Install dependencies
+pip install -r requirements.txt
+\`\`\`
+
+### Step 2: Configuration
+
+Edit the \`config.json\` file with your preferences:
+
+\`\`\`json
+{
+  "model": "qwen3.5-9b",
+  "provider": "lmstudio",
+  "port": 8000,
+  "features": {
+    "speech_enabled": true,
+    "markdown_rendering": true
+  }
+}
+\`\`\`
+
+### Step 3: Run the Server
+
+\`\`\`bash
+python app.py
+\`\`\`
+
+Visit \`http://localhost:8000\` in your browser.
+
+## 📖 What You Can Do
+
+### View Markdown Files
+
+Simply click on any file in the sidebar to view its content. The markdown will be rendered beautifully with:
+
+- Syntax highlighting for code blocks
+- Proper formatting for headers, lists, and quotes
+- Responsive design that works on all devices
+
+### Speak Text Aloud
+
+Press \`Ctrl + K\` or click the "Speak" button to hear the current text read aloud. This is perfect for:
+
+- Accessibility needs
+- Multitasking while working
+- Learning new concepts
+
+### Navigate Files
+
+Use the arrow keys (↑ / ↓) to navigate between files in the sidebar. The active file will be highlighted.
+
+## 💻 Development
+
+### Building from Source
+
+\`\`\`bash
+# Install build dependencies
+npm install
+
+# Build the project
+npm run build
+
+# Start the development server
+npm start
+\`\`\`
+
+### Running Tests
+
+\`\`\`bash
+npm test
+\`\`\`
+
+## 🐛 Troubleshooting
+
+### Issue: Text not rendering properly
+
+**Solution**: Clear your browser cache and reload the page.
+
+### Issue: Speech not working
+
+**Solution**: Check that your browser supports Web Speech API and that you're not on a secure context without HTTPS.
+
+### Issue: Files not loading
+
+**Solution**: Make sure the file paths are correct in your configuration.
+
+## 🎓 Next Steps
+
+1. Explore the sample files
+2. Customize the appearance using CSS
+3. Add your own markdown files
+4. Integrate with your existing workflow
+
+## 📞 Support
+
+If you need help, please check:
+
+- [FAQ](https://example.com/faq)
+- [Documentation](https://example.com/docs)
+- [Issue Tracker](https://github.com/example/amuse-ai/issues)
+
+---
+
+Happy exploring! 🚀
+`
+            },
+            {
+                name: "FEATURES.md",
+                content: `# Amuse AI Features
+
+## 🎨 Visual Features
+
+### Beautiful Markdown Rendering
+
+- **Headers**: H1, H2, H3 with proper styling
+- **Code Blocks**: Syntax highlighting for multiple languages
+- **Lists**: Ordered and unordered lists
+- **Blockquotes**: Styled quotes for emphasis
+- **Links**: Clickable links with hover effects
+
+### Responsive Design
+
+- Works on desktop, tablet, and mobile devices
+- Adapts layout based on screen size
+- Touch-friendly interface
+
+## 🔊 Audio Features
+
+### Text-to-Speech
+
+- Natural-sounding voice synthesis
+- Adjustable speech rate (coming soon)
+- Multiple voice options (coming soon)
+- Real-time status indicator
+
+### Keyboard Shortcuts
+
+- \`Ctrl + K\`: Speak current text
+- \`↑ / ↓\`: Navigate files
+- \`Tab\`: Toggle sidebar
+- \`Esc\`: Close modal dialogs
+
+## 📁 File Management
+
+### Sidebar Navigation
+
+- List of all available files
+- Active file highlighting
+- Click to select files
+- Keyboard navigation support
+
+### File Information
+
+- Shows current file name
+- Displays word count (coming soon)
+- Last modified timestamp (coming soon)
+
+## ⚙️ Technical Features
+
+### Offline Support
+
+- Load content once, work offline
+- No internet connection required after initial load
+- Local storage for preferences
+
+### Customization
+
+- Easy to modify CSS styles
+- Extendable JavaScript API
+- Plugin architecture (coming soon)
+
+## 🎯 Use Cases
+
+### For Developers
+
+- Quick documentation viewing
+- Code snippet sharing
+- Project README browsing
+
+### For Writers
+
+- Markdown file editing preview
+- Story outline management
+- Reference document viewing
+
+### For Students
+
+- Study material organization
+- Note-taking integration
+- Research paper reading
+
+## 🌟 Advanced Features (Coming Soon)
+
+- Search across all files
+- Export to PDF/HTML
+- Dark mode toggle
+- Custom themes
+- Voice selection menu
+- Speech rate adjustment
+- Text-to-speech history
+- Multi-language support
+
+---
+
+*Last updated: ${new Date().toLocaleDateString()}*
+`
+            }
+        ];
+        
+        // Initialize the app
+        function init() {
+            renderFileList();
+            setupKeyboardShortcuts();
+            
+            // Check for saved files (in production)
+            if (typeof localStorage !== 'undefined') {
+                try {
+                    const savedFiles = localStorage.getItem('amuse_files');
+                    if (savedFiles) {
+                        files = JSON.parse(savedFiles);
+                        renderFileList();
+                    }
+                } catch (e) {
+                    console.log('Using sample files');
+                }
+            } else {
+                console.log('Running in demo mode with sample files');
+            }
+        }
+        
+        // Render file list
+        function renderFileList() {
+            const fileList = document.getElementById('fileList');
+            fileList.innerHTML = '';
+            
+            files.forEach((file, index) => {
+                const li = document.createElement('li');
+                li.className = `file-item ${index === currentFileIndex ? 'active' : ''}`;
+                li.innerHTML = `
+                    <span class="file-icon">📄</span>
+                    <span>${file.name}</span>
+                `;
+                li.onclick = () => loadFile(index);
+                fileList.appendChild(li);
+            });
+        }
+        
+        // Load file content
+        function loadFile(index) {
+            currentFileIndex = index;
+            const file = files[index];
+            
+            // Update UI
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('contentArea').style.display = 'block';
+            document.getElementById('fileList').children[index].classList.add('active');
+            
+            // Render markdown
+            document.getElementById('markdownContent').innerHTML = renderMarkdown(file.content);
+            
+            // Update status
+            updateStatus(`Loaded: ${file.name}`);
+            updateFileInfo(file.name);
+        }
+        
+        // Render markdown to HTML
+        function renderMarkdown(markdown) {
+            return markdown
+                .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+                .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+                .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+                .replace(/\*\*(.*)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*)\*/g, '<em>$1</em>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/^> (.*$)/gm, '<blockquote>$1</blockquote>')
+                .replace(/^\- (.*)$/gm, '<li>$1</li>')
+                .replace(/^\d+\. (.*)$/gm, '<li>$1</li>')
+                .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2">$1</a>')
+                .replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+                .replace(/\n/g, '<br>');
+        }
+        
+        // Speak current text
+        function speakCurrentText() {
+            const content = document.getElementById('markdownContent').innerText;
+            
+            if ('speechSynthesis' in window) {
+                // Cancel any ongoing speech
+                window.speechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(content);
+                utterance.rate = 1;
+                utterance.pitch = 1;
+                utterance.volume = 1;
+                
+                utterance.onstart = () => {
+                    isSpeaking = true;
+                    updateStatus('Speaking...');
+                    document.getElementById('statusDot').classList.add('speaking');
+                };
+                
+                utterance.onend = () => {
+                    isSpeaking = false;
+                    updateStatus('Ready');
+                    document.getElementById('statusDot').classList.remove('speaking');
+                };
+                
+                utterance.onerror = (event) => {
+                    console.error('Speech synthesis error:', event);
+                    isSpeaking = false;
+                    updateStatus('Error');
+                    document.getElementById('statusDot').classList.remove('speaking');
+                };
+                
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert('Web Speech API not supported in this browser.');
+            }
+        }
+        
+        // Update status indicator
+        function updateStatus(status) {
+            document.getElementById('statusText').textContent = status;
+        }
+        
+        // Update file info
+        function updateFileInfo(filename) {
+            document.getElementById('fileInfo').textContent = `Current: ${filename}`;
+        }
+        
+        // Toggle sidebar
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.style.display = sidebar.style.display === 'none' ? 'block' : 'block';
+        }
+        
+        // Clear history
+        function clearHistory() {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.removeItem('amuse_files');
+                files = sampleFiles;
+                renderFileList();
+                alert('History cleared. Using sample files.');
+            } else {
+                alert('Running in demo mode.');
+            }
+        }
+        
+        // Setup keyboard shortcuts
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                // Ctrl + K: Speak
+                if (e.ctrlKey && e.key === 'k') {
+                    e.preventDefault();
+                    speakCurrentText();
+                }
+                
+                // Arrow keys: Navigate files
+                if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
+                    e.preventDefault();
+                    const newIndex = e.key === 'ArrowUp' 
+                        ? Math.max(0, currentFileIndex - 1)
+                        : Math.min(files.length - 1, currentFileIndex + 1);
+                    
+                    if (newIndex !== currentFileIndex) {
+                        loadFile(newIndex);
+                    }
+                }
+                
+                // Tab: Toggle sidebar
+                if (e.key === 'Tab' && !e.shiftKey) {
+                    e.preventDefault();
+                    toggleSidebar();
+                }
+            });
+        }
+        
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
